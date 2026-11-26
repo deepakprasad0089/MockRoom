@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'db8e00e68d7f8e02d8fbcf512a1aabb0106854047a25d67e26088b1add8530c0'>;
+  StorageHashBase<'378573159ddbfb9767cde8ee79b189246b242c817cf161f45b038006e5e429d9'>;
 export type ExecutionHash =
-  ExecutionHashBase<'7bc0678f8ce6332a8465df6328d67513dbcc77aab302056a90c22e2e979a22ee'>;
+  ExecutionHashBase<'5369e275619c8105589364a69e5bc17fac1fa58515417a56bb617cb09f9e5bf8'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -337,6 +337,7 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_Interview = {
+    feedback: FieldOutputTypes['public']['Interview']['feedback'];
     id: FieldOutputTypes['public']['Interview']['id'];
     resumedata: FieldOutputTypes['public']['Interview']['resumedata'];
     score: FieldOutputTypes['public']['Interview']['score'];
@@ -345,6 +346,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'Conversation';
   };
   export type public_Message = {
+    createdAt: FieldOutputTypes['public']['Message']['createdAt'];
     id: FieldOutputTypes['public']['Message']['id'];
     interviewid: FieldOutputTypes['public']['Message']['interviewid'];
     message: FieldOutputTypes['public']['Message']['message'];
@@ -381,6 +383,12 @@ type ContractBase = Omit<
           readonly table: {
             readonly Interview: {
               columns: {
+                readonly feedback: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -418,6 +426,14 @@ type ContractBase = Omit<
             };
             readonly Message: {
               columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamp';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -492,6 +508,10 @@ type ContractBase = Omit<
         readonly models: {
           readonly Interview: {
             readonly fields: {
+              readonly feedback: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -530,6 +550,7 @@ type ContractBase = Omit<
               readonly table: 'Interview';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly feedback: { readonly column: 'feedback' };
                 readonly id: { readonly column: 'id' };
                 readonly resumedata: { readonly column: 'resumedata' };
                 readonly score: { readonly column: 'score' };
@@ -539,6 +560,14 @@ type ContractBase = Omit<
           };
           readonly Message: {
             readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamp-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -578,6 +607,7 @@ type ContractBase = Omit<
               readonly table: 'Message';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
                 readonly interviewid: { readonly column: 'interviewid' };
                 readonly message: { readonly column: 'message' };
@@ -630,6 +660,18 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Interview';
             readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Message';
+            readonly field: 'createdAt';
             readonly namespace: 'public';
           };
         },

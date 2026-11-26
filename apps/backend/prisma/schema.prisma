@@ -18,12 +18,14 @@ model Interview{
     status         InterviewStatus
     score          Int     @default(0)
     Conversation   Message[]
+    feedback       String?
 }
 
 model  Message {
     id         String    @id @default(uuid())
     message    String
     type        MessageType
+    createdAt  DateTime  @default(now())
     interviewid   String
     interview     Interview    @relation(fields: [interviewid], references: [id])
 

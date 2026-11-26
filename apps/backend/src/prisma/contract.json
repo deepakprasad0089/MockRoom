@@ -19,6 +19,13 @@
         "models": {
           "Interview": {
             "fields": {
+              "feedback": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -70,6 +77,9 @@
             },
             "storage": {
               "fields": {
+                "feedback": {
+                  "column": "feedback"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -89,6 +99,16 @@
           },
           "Message": {
             "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamp-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -141,6 +161,9 @@
             },
             "storage": {
               "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -188,6 +211,11 @@
           "table": {
             "Interview": {
               "columns": {
+                "feedback": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -233,6 +261,18 @@
             },
             "Message": {
               "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamp-date@1",
+                  "dataType": "pg/timestamp",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -314,10 +354,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "db8e00e68d7f8e02d8fbcf512a1aabb0106854047a25d67e26088b1add8530c0"
+    "storageHash": "378573159ddbfb9767cde8ee79b189246b242c817cf161f45b038006e5e429d9"
   },
   "execution": {
-    "executionHash": "7bc0678f8ce6332a8465df6328d67513dbcc77aab302056a90c22e2e979a22ee",
+    "executionHash": "5369e275619c8105589364a69e5bc17fac1fa58515417a56bb617cb09f9e5bf8",
     "mutations": {
       "defaults": [
         {
@@ -328,6 +368,20 @@
           "ref": {
             "entry": "Interview",
             "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Message",
+            "field": "createdAt",
             "namespace": "public"
           }
         },
