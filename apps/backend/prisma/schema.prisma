@@ -1,0 +1,42 @@
+
+
+generator  client {
+
+    provider = "prisma-client"
+    output = "../generated/prisma"
+}
+
+
+datasource  db{
+    provider = "postgresql"
+}
+
+
+model Interview{
+    id  String     @id @default(uuid())
+    resumedata   Json?
+    status         InterviewStatus
+    score          Int     @default(0)
+    Conversation   Message[]
+}
+
+model  Message {
+    id         String    @id @default(uuid())
+    message    String
+    type        MessageType
+    interviewid   String
+    interview     Interview    @relation(fields: [interviewid], references: [id])
+
+}
+
+
+enum MessageType{
+    User
+    Assistant
+}
+
+enum InterviewStatus{
+    Pre
+    InProgress
+    Done
+}
