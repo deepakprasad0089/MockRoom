@@ -6,7 +6,10 @@
   "scripts": {
     "typecheck": "bun check",
     "eval:interviewer": "bun run src/evals/interviewer.eval.ts",
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma skills sync || exit 0",
+  "dev": "bun --watch index.ts",
+  "start": "bun run index.ts"
+
   },
   "devDependencies": {
     "@types/bun": "latest",
