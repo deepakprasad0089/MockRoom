@@ -37,6 +37,8 @@ export function Result() {
     }
 
     const resultId = interviewId;
+    const previousTitle = document.title;
+    document.title = `Interview-Results-${resultId}`;
     let active = true;
     let retryTimer: number | undefined;
 
@@ -120,13 +122,14 @@ export function Result() {
     void loadResult();
     return () => {
       active = false;
+      document.title = previousTitle;
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
     };
   }, [interviewId]);
 
   if (error) {
     return (
-      <main className="mx-auto max-w-3xl p-6">
+      <main className="mx-auto min-h-screen w-full max-w-5xl bg-stone-50 p-6 text-slate-900">
         <h1 className="text-2xl font-bold">Interview result</h1>
         <p role="alert" className="mt-4 text-red-700">{error}</p>
         <Link className="mt-6 inline-block underline" to="/">Start over</Link>
@@ -136,7 +139,7 @@ export function Result() {
 
   if (!result) {
     return (
-      <main className="mx-auto max-w-3xl p-6">
+      <main className="mx-auto min-h-screen w-full max-w-5xl bg-stone-50 p-6 text-slate-900">
         <h1 className="text-2xl font-bold">Preparing your evaluation</h1>
         <p className="mt-3">Loading your saved interview transcript...</p>
       </main>
@@ -186,16 +189,25 @@ export function Result() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-6">
-      <header>
-        <h1 className="text-3xl font-bold">Interview feedback</h1>
-        <p className="mt-2 text-gray-600">
-          The AI evaluated your saved answers from this interview.
-        </p>
+    <main className="mx-auto min-h-screen w-full max-w-5xl space-y-6 bg-stone-50 p-6 text-slate-900">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Interview feedback</h1>
+          <p className="mt-2 text-gray-600">
+            The AI evaluated your saved answers from this interview.
+          </p>
+        </div>
+        <button
+          className="no-print rounded-lg border border-stone-300 bg-white px-4 py-2 font-medium transition hover:bg-stone-100"
+          onClick={() => window.print()}
+          disabled={evaluationPending}
+        >
+          Save result as PDF
+        </button>
       </header>
 
       {evaluationPending ? (
-        <section aria-live="polite" className="rounded-lg border p-5">
+        <section aria-live="polite" className="rounded-xl border border-stone-200 bg-white p-5">
           <h2 className="text-xl font-semibold">Evaluation in progress</h2>
           <p className="mt-2">
             {retrying
@@ -204,12 +216,12 @@ export function Result() {
           </p>
         </section>
       ) : result.evaluationError ? (
-        <section role="alert" className="rounded-lg border border-red-300 p-5">
+        <section role="alert" className="rounded-xl border border-red-200 bg-white p-5">
           <h2 className="text-xl font-semibold">Evaluation unavailable</h2>
           <p className="mt-2">{result.evaluationError}</p>
           {retryMessage && <p className="mt-2">{retryMessage}</p>}
           <button
-            className="mt-4 rounded border px-4 py-2"
+            className="mt-4 rounded-lg border border-stone-300 bg-white px-4 py-2 text-slate-800 hover:bg-stone-100"
             onClick={retryEvaluation}
             disabled={retrying}
           >
@@ -219,25 +231,25 @@ export function Result() {
       ) : result.evaluation ? (
         <>
           {result.evaluation.insufficientEvidence ? (
-            <section className="rounded-lg border border-amber-300 p-5">
+            <section className="rounded-xl border border-amber-200 bg-white p-5">
               <h2 className="text-xl font-semibold">Not enough evidence to score</h2>
               <p className="mt-2">{result.evaluation.summary}</p>
             </section>
           ) : (
-            <section className="rounded-lg border p-5">
+            <section className="rounded-xl border border-stone-200 bg-white p-5">
               <p className="text-sm font-medium uppercase tracking-wide text-gray-600">
                 Overall score
               </p>
               <p className="mt-1 text-5xl font-bold">
                 {result.evaluation.score}
-                <span className="text-2xl font-medium text-gray-500"> / 10</span>
+                <span className="text-2xl font-medium text-slate-500"> / 10</span>
               </p>
               <p className="mt-4">{result.evaluation.summary}</p>
             </section>
           )}
 
           <div className="grid gap-4 md:grid-cols-2">
-            <section className="rounded-lg border p-5">
+            <section className="rounded-xl border border-stone-200 bg-white p-5">
               <h2 className="text-xl font-semibold">Strengths</h2>
               {result.evaluation.strengths.length > 0 ? (
                 <ul className="mt-3 list-disc space-y-2 pl-5">
@@ -250,7 +262,7 @@ export function Result() {
               )}
             </section>
 
-            <section className="rounded-lg border p-5">
+            <section className="rounded-xl border border-stone-200 bg-white p-5">
               <h2 className="text-xl font-semibold">Areas to improve</h2>
               {result.evaluation.weaknesses.length > 0 ? (
                 <ul className="mt-3 list-disc space-y-2 pl-5">
@@ -265,7 +277,7 @@ export function Result() {
           </div>
         </>
       ) : (
-        <section role="alert" className="rounded-lg border p-5">
+        <section role="alert" className="rounded-xl border border-stone-200 bg-white p-5">
           <h2 className="text-xl font-semibold">No evaluation available</h2>
           <p className="mt-2">
             The interview ended, but no AI evaluation was saved.
@@ -273,7 +285,7 @@ export function Result() {
         </section>
       )}
 
-      <section className="rounded-lg border p-5">
+      <section className="rounded-xl border border-stone-200 bg-white p-5">
         <h2 className="text-xl font-semibold">
           Interview conversation
         </h2>
@@ -289,8 +301,8 @@ export function Result() {
               <article
                 className={`max-w-[85%] rounded-2xl px-4 py-3 ${
                   entry.type === "User"
-                    ? "rounded-br-sm bg-blue-600 text-white"
-                    : "rounded-bl-sm bg-gray-100 text-gray-900"
+                    ? "rounded-br-sm bg-slate-800 text-white"
+                    : "rounded-bl-sm bg-stone-100 text-slate-900"
                 }`}
               >
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-75">
@@ -306,7 +318,7 @@ export function Result() {
         </ol>
       </section>
 
-      <Link className="inline-block underline" to="/">Start another interview</Link>
+      <Link className="no-print inline-block underline" to="/">Start another interview</Link>
     </main>
   );
 }

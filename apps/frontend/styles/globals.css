@@ -118,3 +118,53 @@
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes voice-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(34 211 238 / 18%);
+  }
+  50% {
+    transform: scale(1.09);
+    box-shadow: 0 0 0 16px rgb(34 211 238 / 0%);
+  }
+}
+
+.voice-speaking {
+  animation: voice-pulse 850ms ease-in-out infinite;
+}
+
+@page {
+  margin: 16mm;
+}
+
+@media print {
+  body {
+    display: block !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    background: white !important;
+    color: #111827 !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  section,
+  article {
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

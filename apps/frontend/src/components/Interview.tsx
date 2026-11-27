@@ -225,44 +225,44 @@ export function Interview() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-slate-950 px-4 py-8 text-white sm:px-8">
+    <main className="min-h-screen w-full bg-stone-50 px-4 py-8 text-slate-900 sm:px-8">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-5xl flex-col">
-        <header className="flex items-center justify-between border-b border-white/10 pb-5">
+        <header className="flex items-center justify-between border-b border-stone-200 pb-5">
           <div>
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-cyan-300">
-              AI Mock Interview
+            <p className="text-sm font-semibold tracking-wide text-slate-600">
+              MOCK ROOM
             </p>
-            <h1 className="mt-1 text-2xl font-semibold">Live session</h1>
+            <h1 className="mt-1 text-2xl font-semibold">Interview in progress</h1>
           </div>
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
-            {ready ? "CONNECTED" : "CONNECTING"}
+          <span className="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs text-slate-600">
+            {ready ? "Connected" : "Connecting"}
           </span>
         </header>
 
         <section className="flex flex-1 flex-col items-center justify-center py-10">
-          <p className="mb-12 max-w-lg text-center text-slate-300">
+          <p className="mb-12 max-w-lg text-center text-slate-600">
             {status}
           </p>
           <div className="grid w-full max-w-2xl grid-cols-1 gap-10 sm:grid-cols-2">
             <div className="flex flex-col items-center gap-5">
               <div className="relative grid h-48 w-48 place-items-center">
                 {aiSpeaking && (
-                  <span className="absolute inset-2 rounded-full bg-cyan-400/20 voice-speaking" />
+                  <span className="absolute inset-2 rounded-full bg-slate-400/20 voice-speaking" />
                 )}
                 <div
-                  className={`relative grid h-36 w-36 place-items-center overflow-hidden rounded-full border border-cyan-100/30 bg-gradient-to-br from-cyan-300 via-blue-500 to-violet-700 shadow-[0_0_70px_rgba(34,211,238,0.28)] transition-transform duration-300 ${
+                  className={`relative grid h-36 w-36 place-items-center overflow-hidden rounded-full border border-stone-300 bg-gradient-to-br from-stone-100 via-slate-300 to-slate-500 shadow-lg transition-transform duration-300 ${
                     aiSpeaking ? "voice-speaking scale-105" : ""
                   }`}
                   aria-label="AI interviewer orb"
                 >
-                  <span className="absolute -left-3 top-5 h-24 w-24 rounded-full bg-white/30 blur-2xl" />
-                  <span className="absolute bottom-3 right-2 h-16 w-16 rounded-full bg-fuchsia-300/50 blur-xl" />
-                  <span className="relative h-12 w-12 rounded-full border border-white/50 bg-white/20 shadow-[0_0_30px_rgba(255,255,255,0.6)] backdrop-blur-sm" />
+                  <span className="absolute -left-3 top-5 h-24 w-24 rounded-full bg-white/70 blur-2xl" />
+                  <span className="absolute bottom-3 right-2 h-16 w-16 rounded-full bg-slate-200/70 blur-xl" />
+                  <span className="relative h-12 w-12 rounded-full border border-white/70 bg-white/40 shadow-[0_0_25px_rgba(255,255,255,0.6)] backdrop-blur-sm" />
                 </div>
               </div>
               <div className="text-center">
                 <p className="font-semibold">AI Interviewer</p>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-slate-500">
                   {aiSpeaking ? "Speaking..." : "Listening"}
                 </p>
               </div>
@@ -271,12 +271,12 @@ export function Interview() {
             <div className="flex flex-col items-center gap-5">
               <div className="relative grid h-48 w-48 place-items-center">
                 {userSpeaking && (
-                  <span className="absolute inset-2 rounded-full bg-emerald-400/20 voice-speaking" />
+                  <span className="absolute inset-2 rounded-full bg-slate-400/20 voice-speaking" />
                 )}
                 <div
-                  className={`grid h-36 w-36 place-items-center rounded-full border border-white/15 bg-slate-800 text-4xl text-slate-200 shadow-xl transition-transform duration-200 ${
+                  className={`grid h-36 w-36 place-items-center rounded-full border border-stone-300 bg-white text-4xl text-slate-600 shadow-sm transition-transform duration-200 ${
                     userSpeaking
-                      ? "voice-speaking scale-105 border-emerald-300/60"
+                      ? "voice-speaking scale-105 border-slate-500"
                       : ""
                   }`}
                   aria-label="Your microphone avatar"
@@ -299,7 +299,7 @@ export function Interview() {
               </div>
               <div className="text-center">
                 <p className="font-semibold">You</p>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-slate-500">
                   {userSpeaking
                     ? "Speaking..."
                     : micEnabled
@@ -311,10 +311,10 @@ export function Interview() {
           </div>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-center gap-3 border-t border-white/10 pt-5">
+        <footer className="flex flex-wrap items-center justify-center gap-3 border-t border-stone-200 pt-5">
           {!micEnabled ? (
             <button
-              className="rounded-full bg-cyan-300 px-6 py-3 font-semibold text-slate-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-slate-900 px-6 py-3 font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={startMicrophone}
               disabled={!ready}
             >
@@ -322,14 +322,14 @@ export function Interview() {
             </button>
           ) : (
             <button
-              className="rounded-full border border-white/20 bg-white/10 px-6 py-3 font-semibold transition hover:bg-white/15"
+              className="rounded-lg border border-stone-300 bg-white px-6 py-3 font-medium text-slate-800 transition hover:bg-stone-100"
               onClick={stopMicrophone}
             >
               Mute microphone
             </button>
           )}
           <button
-            className="rounded-full bg-rose-500 px-6 py-3 font-semibold text-white transition hover:bg-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-stone-300 bg-white px-6 py-3 font-medium text-slate-800 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50"
             onClick={endInterview}
             disabled={!ready || endingRef.current}
           >
