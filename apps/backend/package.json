@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "typecheck": "bun check",
+    "eval:interviewer": "bun run src/evals/interviewer.eval.ts",
     "postinstall": "prisma skills sync || exit 0"
   },
   "devDependencies": {
