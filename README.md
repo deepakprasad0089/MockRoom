@@ -4,6 +4,42 @@ MockRoom is an AI-powered mock interview app. Upload a resume, practice a live
 interview, and review an AI-generated report with your transcript and feedback.
 
 
+
+## Architecture
+
+```text
+┌─────────────────┐       ┌─────────────────┐       ┌─────────────────┐
+│   Candidate     │──────▶│ React Frontend  │──────▶│ Express Backend │
+│                 │◀──────│ Resume,         │◀──────│ REST API +      │
+└─────────────────┘       │ Interview,      │       │ WebSocket API   │
+                          │ Report          │       └────────┬────────┘
+                          └─────────────────┘                │
+                                            ┌────────────────┴────────────┐
+                                            ↕                             ↕
+                                   ┌─────────────────┐          ┌─────────────────┐
+                                   │   PostgreSQL    │          │  Google Gemini  │
+                                   │ Interview data, │          │ Live interview │
+                                   │ transcript,     │          │ + evaluation   │
+                                   │ evaluation      │          └─────────────────┘
+                                   └─────────────────┘
+```
+
+**How data flows**
+
+1. The frontend uploads a PDF resume over REST. The backend extracts its text,
+   stores it with a new interview in PostgreSQL, and returns the interview ID.
+2. The frontend opens a WebSocket interview. The backend loads the resume from
+   PostgreSQL and starts a live Gemini session.
+3. During the interview, candidate audio and controls travel from the frontend
+   through the backend to Gemini. Gemini's audio responses travel back through
+   the backend to the frontend. The backend saves recognized candidate and
+   interviewer transcript turns to PostgreSQL.
+4. When the interview ends, the backend marks it complete. The frontend requests
+   the report over REST. If evaluation is not yet available, the backend loads
+   the saved transcript, requests an evaluation from Gemini, saves the score
+   and feedback in PostgreSQL, and returns the evaluation.
+
+   
 The frontend is in [`apps/frontend`](./apps/frontend), and the backend is in
 [`apps/backend`](./apps/backend). The backend uses PostgreSQL to store interview
 data and Gemini for the live interview and evaluation.
