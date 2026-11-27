@@ -33,7 +33,15 @@ export function Form() {
         return;
       }
 
-      navigate("/interview");
+      const { interviewId } = (await response.json()) as {
+        interviewId?: string;
+      };
+
+      if (!interviewId) {
+        throw new Error("Backend did not return an interview ID.");
+      }
+
+      navigate(`/interview/${interviewId}`);
     } catch (error) {
       console.error("Pre-interview request failed:", error);
       toast.error("Could not connect to the backend. Please try again.");

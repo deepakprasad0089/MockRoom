@@ -268,12 +268,16 @@ wss.on("connection", async (ws, req) => {
     User: "",
     Assistant: "",
   };
+  let lastTranscriptSpeaker: "User" | "Assistant" | null = null;
+  const pendingTranscriptSpeakers: Array<"User" | "Assistant"> = [];
   let transcriptWrites: Promise<void> = Promise.resolve();
   let transcriptWriteFailed = false;
 
   const flushTranscript = (speaker: "User" | "Assistant") => {
     const text = transcriptBuffers[speaker].trim();
     transcriptBuffers[speaker] = "";
+    const pendingIndex = pendingTranscriptSpeakers.indexOf(speaker);
+    if (pendingIndex !== -1) pendingTranscriptSpeakers.splice(pendingIndex, 1);
     if (!text || !interviewId) return;
 
     transcriptWrites = transcriptWrites
@@ -281,7 +285,21 @@ wss.on("connection", async (ws, req) => {
         if (transcriptWriteFailed) return;
         try {
           await pool.query(
-            'INSERT INTO "Message" ("id", "message", "type", "interviewid") VALUES ($1, $2, $3, $4)',
+            `INSERT INTO "Message" ("id", "message", "type", "createdAt", "interviewid")
+             VALUES (
+               $1,
+               $2,
+               $3,
+               GREATEST(
+                 clock_timestamp()::timestamp,
+                 COALESCE(
+                   (SELECT MAX("createdAt") + INTERVAL '1 millisecond'
+                    FROM "Message" WHERE "interviewid" = $4),
+                   clock_timestamp()::timestamp
+                 )
+               ),
+               $4
+             )`,
             [crypto.randomUUID(), text, speaker, interviewId]
           );
         } catch (error) {
@@ -289,6 +307,13 @@ wss.on("connection", async (ws, req) => {
           console.error("Failed to save interview transcript:", error);
         }
       });
+  };
+
+  const flushPendingTranscripts = () => {
+    for (const speaker of [...pendingTranscriptSpeakers]) {
+      flushTranscript(speaker);
+    }
+    lastTranscriptSpeaker = null;
   };
 
   try {
@@ -320,8 +345,24 @@ wss.on("connection", async (ws, req) => {
         }
       },
       (speaker, text, finished) => {
+        if (speaker === null) {
+          flushPendingTranscripts();
+          return;
+        }
+
+        if (lastTranscriptSpeaker && lastTranscriptSpeaker !== speaker) {
+          flushTranscript(lastTranscriptSpeaker);
+        }
+
+        if (!transcriptBuffers[speaker].length && text.length) {
+          pendingTranscriptSpeakers.push(speaker);
+        }
         transcriptBuffers[speaker] += text;
-        if (finished) flushTranscript(speaker);
+        lastTranscriptSpeaker = speaker;
+        if (finished) {
+          flushTranscript(speaker);
+          lastTranscriptSpeaker = null;
+        }
       }
     );
 
@@ -409,8 +450,7 @@ wss.on("connection", async (ws, req) => {
 
   ws.on("close", () => {
     if (finishTimer) clearTimeout(finishTimer);
-    flushTranscript("User");
-    flushTranscript("Assistant");
+    flushPendingTranscripts();
     void (async () => {
       if (!interviewStarted || !interviewId) {
         if (interviewId) activeInterviews.delete(interviewId);
