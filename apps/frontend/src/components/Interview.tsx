@@ -1,6 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { BACKEND_WS_URL } from "../lib/config";
 
 export function Interview() {
   const { interviewId } = useParams();
@@ -30,7 +29,7 @@ export function Interview() {
       if (!active || !interviewId) return;
 
       socket = new WebSocket(
-        `${BACKEND_WS_URL}/ws/interview?interviewId=${encodeURIComponent(interviewId)}`
+        `ws://localhost:3001/ws/interview?interviewId=${encodeURIComponent(interviewId)}`
       );
       socketRef.current = socket;
 
