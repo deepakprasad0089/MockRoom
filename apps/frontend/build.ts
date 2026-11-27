@@ -2,6 +2,7 @@ import tailwind from "bun-plugin-tailwind";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
+const backendUrl = process.env.VITE_BACKEND_URL || "http://localhost:3001";
 const outdir = path.join(process.cwd(), "dist");
 await rm(outdir, { recursive: true, force: true });
 
@@ -16,6 +17,7 @@ const result = await Bun.build({
   sourcemap: "linked",
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
+    "process.env.VITE_BACKEND_URL": JSON.stringify(backendUrl),
   },
 });
 

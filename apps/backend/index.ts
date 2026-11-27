@@ -74,7 +74,9 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
-app.use(cors({ origin: "http://localhost:3000" }));
+app.use(
+  cors({ origin: process.env.FRONTEND_URL ?? "http://localhost:3000" }),
+);
 
 app.post("/api/v1/pre-interview", upload.single("resume"), async (req, res) => {
   const resume = req.file;

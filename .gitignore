@@ -39,3 +39,10 @@ yarn-error.log*
 
 # Backend
 apps/backend/.env
+
+#Frontend
+apps/frontend/.env
+
+# Local agent skills
+skills-lock.json
+.agents/skills/langchain-agent-tracing/
