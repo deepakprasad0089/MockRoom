@@ -503,8 +503,10 @@ wss.on("connection", async (ws, req) => {
   });
 });
 
-server.listen(3001, () => {
-  console.log("Backend listening on http://localhost:3001");
+const PORT = Number(process.env.PORT ?? 3001);
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Backend listening on port ${PORT}`);
 });
 
 server.on("close", () => {
