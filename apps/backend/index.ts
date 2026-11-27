@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -12,6 +11,12 @@ import {
   evaluateInterview,
   type InterviewEvaluation,
 } from "./src/services/gemini.ts";
+import {
+  flushLangSmith,
+  recordCompletedInterviewTurn,
+  recordLiveSessionStart,
+  recordResumePrepared,
+} from "./src/services/langsmith.ts";
 
 const savedEvaluationSchema = z.object({
   score: z.number().int().min(0).max(10),
@@ -42,13 +47,16 @@ function evaluateAndSaveInterview(interviewId: string) {
       message: string;
     }>(
       'SELECT "type", "message" FROM "Message" WHERE "interviewid" = $1 ORDER BY "createdAt", "id"',
-      [interviewId]
+      [interviewId],
     );
-    const evaluation = await evaluateInterview(transcriptResult.rows);
+    const evaluation = await evaluateInterview(
+      transcriptResult.rows,
+      interviewId,
+    );
 
     await pool.query(
       'UPDATE "Interview" SET "score" = $1, "feedback" = $2, "status" = $3 WHERE "id" = $4',
-      [evaluation.score, JSON.stringify(evaluation), "Done", interviewId]
+      [evaluation.score, JSON.stringify(evaluation), "Done", interviewId],
     );
 
     return evaluation;
@@ -56,7 +64,7 @@ function evaluateAndSaveInterview(interviewId: string) {
   evaluationsInFlight.set(interviewId, evaluationPromise);
   void evaluationPromise.then(
     () => evaluationsInFlight.delete(interviewId),
-    () => evaluationsInFlight.delete(interviewId)
+    () => evaluationsInFlight.delete(interviewId),
   );
   return evaluationPromise;
 }
@@ -68,59 +76,56 @@ const upload = multer({
 
 app.use(cors({ origin: "http://localhost:3000" }));
 
-app.post(
-  "/api/v1/pre-interview",
-  upload.single("resume"),
-  async (req, res) => {
-    const resume = req.file;
+app.post("/api/v1/pre-interview", upload.single("resume"), async (req, res) => {
+  const resume = req.file;
 
-    if (!resume || resume.mimetype !== "application/pdf") {
-      res.status(400).json({
-        message: "Please upload a PDF resume.",
+  if (!resume || resume.mimetype !== "application/pdf") {
+    res.status(400).json({
+      message: "Please upload a PDF resume.",
+    });
+    return;
+  }
+
+  try {
+    const { PDFParse } = await import("pdf-parse");
+    const parser = new PDFParse({ data: resume.buffer });
+
+    let resumeText: string;
+
+    try {
+      const result = await parser.getText();
+      resumeText = result.text.trim();
+    } finally {
+      await parser.destroy();
+    }
+
+    if (!resumeText) {
+      res.status(422).json({
+        message: "Could not extract text from the PDF.",
       });
       return;
     }
 
-    try {
-      const { PDFParse } = await import("pdf-parse");
-      const parser = new PDFParse({ data: resume.buffer });
+    const interviewId = crypto.randomUUID();
 
-      let resumeText: string;
+    await pool.query(
+      'INSERT INTO "Interview" ("id", "resumedata", "status") VALUES ($1, $2::jsonb, $3)',
+      [interviewId, JSON.stringify({ text: resumeText }), "Pre"],
+    );
+    void recordResumePrepared(interviewId, resumeText.length);
 
-      try {
-        const result = await parser.getText();
-        resumeText = result.text.trim();
-      } finally {
-        await parser.destroy();
-      }
+    res.json({
+      message: "Resume processed successfully.",
+      interviewId,
+    });
+  } catch (error) {
+    console.error("Interview preparation failed:", error);
 
-      if (!resumeText) {
-        res.status(422).json({
-          message: "Could not extract text from the PDF.",
-        });
-        return;
-      }
-
-      const interviewId = crypto.randomUUID();
-
-      await pool.query(
-        'INSERT INTO "Interview" ("id", "resumedata", "status") VALUES ($1, $2::jsonb, $3)',
-        [interviewId, JSON.stringify({ text: resumeText }), "Pre"]
-      );
-
-      res.json({
-        message: "Resume processed successfully.",
-        interviewId,
-      });
-    } catch (error) {
-      console.error("Interview preparation failed:", error);
-
-      res.status(500).json({
-        message: "Could not process the PDF.",
-      });
-    }
+    res.status(500).json({
+      message: "Could not process the PDF.",
+    });
   }
-);
+});
 
 app.get("/api/v1/result/:interviewId", async (req, res) => {
   try {
@@ -130,7 +135,7 @@ app.get("/api/v1/result/:interviewId", async (req, res) => {
       feedback: string | null;
     }>(
       'SELECT "status", "score", "feedback" FROM "Interview" WHERE "id" = $1',
-      [req.params.interviewId]
+      [req.params.interviewId],
     );
     const interview = interviewResult.rows[0];
 
@@ -144,7 +149,7 @@ app.get("/api/v1/result/:interviewId", async (req, res) => {
       message: string;
     }>(
       'SELECT "type", "message" FROM "Message" WHERE "interviewid" = $1 ORDER BY "createdAt", "id"',
-      [req.params.interviewId]
+      [req.params.interviewId],
     );
 
     let evaluation: InterviewEvaluation | null = null;
@@ -188,7 +193,7 @@ app.post("/api/v1/result/:interviewId/evaluate", async (req, res) => {
   try {
     const interviewResult = await pool.query<{ status: string }>(
       'SELECT "status" FROM "Interview" WHERE "id" = $1',
-      [interviewId]
+      [interviewId],
     );
     const interview = interviewResult.rows[0];
 
@@ -218,7 +223,7 @@ app.post("/api/v1/result/:interviewId/evaluate", async (req, res) => {
           }),
           "Done",
           interviewId,
-        ]
+        ],
       );
     } catch (saveError) {
       console.error("Failed to save interview evaluation error:", saveError);
@@ -235,18 +240,17 @@ app.use(
     error: unknown,
     _req: express.Request,
     res: express.Response,
-    next: express.NextFunction
+    next: express.NextFunction,
   ) => {
     if (error instanceof multer.MulterError) {
-      const status =
-        error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+      const status = error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
 
       res.status(status).json({ message: error.message });
       return;
     }
 
     next(error);
-  }
+  },
 );
 
 const server = createServer(app);
@@ -259,8 +263,7 @@ const wss = new WebSocketServer({
 wss.on("connection", async (ws, req) => {
   console.log("Interview WebSocket connected");
 
-  let geminiSession: Awaited<ReturnType<typeof connectGemini>> | null =
-    null;
+  let geminiSession: Awaited<ReturnType<typeof connectGemini>> | null = null;
   let interviewId: string | null = null;
   let interviewStarted = false;
   let finishTimer: ReturnType<typeof setTimeout> | null = null;
@@ -278,14 +281,14 @@ wss.on("connection", async (ws, req) => {
     transcriptBuffers[speaker] = "";
     const pendingIndex = pendingTranscriptSpeakers.indexOf(speaker);
     if (pendingIndex !== -1) pendingTranscriptSpeakers.splice(pendingIndex, 1);
-    if (!text || !interviewId) return;
+    const currentInterviewId = interviewId;
+    if (!text || !currentInterviewId) return;
 
-    transcriptWrites = transcriptWrites
-      .then(async () => {
-        if (transcriptWriteFailed) return;
-        try {
-          await pool.query(
-            `INSERT INTO "Message" ("id", "message", "type", "createdAt", "interviewid")
+    transcriptWrites = transcriptWrites.then(async () => {
+      if (transcriptWriteFailed) return;
+      try {
+        await pool.query(
+          `INSERT INTO "Message" ("id", "message", "type", "createdAt", "interviewid")
              VALUES (
                $1,
                $2,
@@ -300,13 +303,14 @@ wss.on("connection", async (ws, req) => {
                ),
                $4
              )`,
-            [crypto.randomUUID(), text, speaker, interviewId]
-          );
-        } catch (error) {
-          transcriptWriteFailed = true;
-          console.error("Failed to save interview transcript:", error);
-        }
-      });
+          [crypto.randomUUID(), text, speaker, currentInterviewId],
+        );
+        void recordCompletedInterviewTurn(currentInterviewId, speaker, text);
+      } catch (error) {
+        transcriptWriteFailed = true;
+        console.error("Failed to save interview transcript:", error);
+      }
+    });
   };
 
   const flushPendingTranscripts = () => {
@@ -327,9 +331,7 @@ wss.on("connection", async (ws, req) => {
 
     const interviewResult = await pool.query<{
       resumedata: { text?: string } | null;
-    }>('SELECT "resumedata" FROM "Interview" WHERE "id" = $1', [
-      interviewId,
-    ]);
+    }>('SELECT "resumedata" FROM "Interview" WHERE "id" = $1', [interviewId]);
     const resumeText = interviewResult.rows[0]?.resumedata?.text;
 
     if (!resumeText) {
@@ -363,7 +365,8 @@ wss.on("connection", async (ws, req) => {
           flushTranscript(speaker);
           lastTranscriptSpeaker = null;
         }
-      }
+      },
+      interviewId,
     );
 
     if (ws.readyState !== ws.OPEN) {
@@ -377,12 +380,13 @@ wss.on("connection", async (ws, req) => {
     ]);
     interviewStarted = true;
     activeInterviews.add(interviewId);
+    void recordLiveSessionStart(interviewId);
 
     ws.send(
       JSON.stringify({
         type: "status",
         message: "Gemini interview session connected",
-      })
+      }),
     );
 
     ws.on("message", (rawMessage) => {
@@ -438,7 +442,7 @@ wss.on("connection", async (ws, req) => {
         JSON.stringify({
           type: "error",
           message: "Could not start interview.",
-        })
+        }),
       );
 
       ws.close();
@@ -465,7 +469,7 @@ wss.on("connection", async (ws, req) => {
 
         await pool.query(
           'UPDATE "Interview" SET "status" = $1 WHERE "id" = $2',
-          ["Done", interviewId]
+          ["Done", interviewId],
         );
       } catch (error) {
         console.error("Failed to finalize interview transcript:", error);
@@ -478,10 +482,13 @@ wss.on("connection", async (ws, req) => {
               }),
               "Done",
               interviewId,
-            ]
+            ],
           );
         } catch (saveError) {
-          console.error("Failed to save interview evaluation error:", saveError);
+          console.error(
+            "Failed to save interview evaluation error:",
+            saveError,
+          );
         }
       } finally {
         activeInterviews.delete(interviewId);
@@ -502,4 +509,5 @@ server.listen(3001, () => {
 
 server.on("close", () => {
   void pool.end();
+  void flushLangSmith();
 });

@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { evaluateInterview } from "../services/gemini.ts";
+import { flushLangSmith } from "../services/langsmith.ts";
 
 const cases = [
   {
@@ -17,10 +18,14 @@ const cases = [
     ],
     verify(result: Awaited<ReturnType<typeof evaluateInterview>>) {
       if (result.insufficientEvidence) {
-        throw new Error("A short candidate answer was incorrectly marked insufficient.");
+        throw new Error(
+          "A short candidate answer was incorrectly marked insufficient.",
+        );
       }
       if (result.weaknesses.length === 0) {
-        throw new Error("Expected feedback to identify a gap in the short answer.");
+        throw new Error(
+          "Expected feedback to identify a gap in the short answer.",
+        );
       }
     },
   },
@@ -48,34 +53,42 @@ const cases = [
     ],
     verify(result: Awaited<ReturnType<typeof evaluateInterview>>) {
       if (result.insufficientEvidence) {
-        throw new Error("A detailed candidate transcript was marked insufficient.");
+        throw new Error(
+          "A detailed candidate transcript was marked insufficient.",
+        );
       }
       if (result.strengths.length === 0) {
-        throw new Error("Expected feedback to identify a demonstrated strength.");
+        throw new Error(
+          "Expected feedback to identify a demonstrated strength.",
+        );
       }
     },
   },
 ];
 
 async function main() {
-  for (const testCase of cases) {
-    const result = await evaluateInterview(testCase.transcript);
-    testCase.verify(result);
+  try {
+    for (const testCase of cases) {
+      const result = await evaluateInterview(testCase.transcript);
+      testCase.verify(result);
 
-    if (
-      !Number.isInteger(result.score) ||
-      result.score < 0 ||
-      result.score > 10 ||
-      !result.summary.trim()
-    ) {
-      throw new Error(`${testCase.name}: invalid evaluation result.`);
+      if (
+        !Number.isInteger(result.score) ||
+        result.score < 0 ||
+        result.score > 10 ||
+        !result.summary.trim()
+      ) {
+        throw new Error(`${testCase.name}: invalid evaluation result.`);
+      }
+
+      console.log(
+        `PASS ${testCase.name}: ${result.score}/10; ` +
+          `${result.strengths.length} strength(s), ` +
+          `${result.weaknesses.length} improvement area(s).`,
+      );
     }
-
-    console.log(
-      `PASS ${testCase.name}: ${result.score}/10; ` +
-        `${result.strengths.length} strength(s), ` +
-        `${result.weaknesses.length} improvement area(s).`
-    );
+  } finally {
+    await flushLangSmith();
   }
 }
 
