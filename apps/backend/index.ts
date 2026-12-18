@@ -29,6 +29,16 @@ const savedEvaluationSchema = z.object({
 const app = express();
 const databaseUrl = process.env.DATABASE_URL;
 
+const frontendUrl = process.env.FRONTEND_URL?.trim().replace(/\/+$/, "");
+
+if (process.env.NODE_ENV === "production" && !frontendUrl) {
+  throw new Error("FRONTEND_URL must be set to the deployed frontend origin.");
+}
+
+const allowedFrontendOrigins = new Set([
+  frontendUrl ?? "http://localhost:3000",
+]);
+
 if (!databaseUrl) {
   throw new Error("DATABASE_URL is missing in apps/backend/.env");
 }
@@ -74,7 +84,18 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
 });
 
-app.use(cors({ origin: "http://localhost:3000" }));
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedFrontendOrigins.has(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(new Error(`Origin ${origin} is not allowed by CORS.`));
+    },
+  }),
+);
 
 app.post("/api/v1/pre-interview", upload.single("resume"), async (req, res) => {
   const resume = req.file;
@@ -258,6 +279,9 @@ const server = createServer(app);
 const wss = new WebSocketServer({
   server,
   path: "/ws/interview",
+  verifyClient: ({ origin }, callback) => {
+    callback(!origin || allowedFrontendOrigins.has(origin));
+  },
 });
 
 wss.on("connection", async (ws, req) => {
