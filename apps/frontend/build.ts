@@ -7,6 +7,11 @@ await rm(outdir, { recursive: true, force: true });
 
 const entrypoints = [...new Bun.Glob("src/**/*.html").scanSync()];
 
+const backendUrl = process.env.BACKEND_URL;
+if (!backendUrl) {
+  throw new Error("BACKEND_URL is not set");
+}
+
 const result = await Bun.build({
   entrypoints,
   outdir,
@@ -16,6 +21,7 @@ const result = await Bun.build({
   sourcemap: "linked",
   define: {
     "process.env.NODE_ENV": JSON.stringify("production"),
+    "process.env.BACKEND_URL": JSON.stringify(backendUrl),
   },
 });
 

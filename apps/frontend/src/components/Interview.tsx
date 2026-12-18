@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-
+import { WS_URL } from "../lib/config";
 export function Interview() {
   const { interviewId } = useParams();
   const navigate = useNavigate();
@@ -29,7 +29,7 @@ export function Interview() {
       if (!active || !interviewId) return;
 
       socket = new WebSocket(
-        `ws://localhost:3001/ws/interview?interviewId=${encodeURIComponent(interviewId)}`
+        `${WS_URL}/ws/interview?interviewId=${encodeURIComponent(interviewId)}`
       );
       socketRef.current = socket;
 
